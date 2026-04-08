@@ -1,0 +1,13 @@
+spec_version: 1
+name: clinical_triage_env
+version: "1.0.0"
+description: "RL-based real-time clinical triage system with uncertainty and resource constraints"
+tags:
+  - healthcare
+  - reinforcement-learning
+  - triage
+  - resource-allocation
+type: space
+runtime: fastapi
+app: server.app:app
+port: 7860
