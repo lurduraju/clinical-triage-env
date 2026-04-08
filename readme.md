@@ -1,152 +1,313 @@
-🏥 Clinical Triage Sequencer
-Reinforcement Learning Environment for Real-Time Hospital Decision Making
+# 🏥 Clinical Triage Sequencer
 
+### Reinforcement Learning for Real-Time Hospital Decision Making
 
-🚀 Overview
-Emergency departments operate under severe constraints:
-Limited doctors, ICU beds, and equipment
-High and unpredictable patient inflow
-Patients with varying severity and urgency
+---
 
-This project presents a Reinforcement Learning (RL) environment that models real-time clinical triage, where an agent must decide:
+## 🚀 Overview
 
-Which patient to treat first to maximize survival and efficiency under constraints
+Emergency departments operate under **high pressure and uncertainty**:
 
-🎯 Problem Statement
-Manual triage systems are:
+* Limited doctors, ICU beds, and equipment
+* Unpredictable patient inflow
+* Patients with varying severity levels
 
-Time-consuming
-Inconsistent
-Prone to human error
+This project builds a **Reinforcement Learning (RL) environment** where an agent learns to **prioritize patients optimally** under real-world constraints. 
 
-Delays in prioritization can lead to:
+---
 
-Patient deterioration
-Increased mortality
+## 🎯 Problem Statement
 
-💡 Solution Approach
-We formulate triage as a sequential decision-making problem:
+Traditional triage systems are:
 
-The agent observes hospital state
-Selects actions (treat / wait)
-Receives reward signals
-Optimizes long-term outcomes
+* ⏱️ Time-consuming
+* ⚖️ Inconsistent across practitioners
+* ❌ Prone to human error
 
-The system is implemented using OpenEnv, enabling scalable RL experimentation.
+Poor prioritization can lead to:
 
-🧠 Environment Design
-📊 Observation Space
+* Patient deterioration
+* Increased mortality
+
+---
+
+## 🤖 Why Reinforcement Learning?
+
+Unlike rule-based systems, RL:
+
+* 🔄 Adapts to dynamic hospital conditions
+* 📈 Learns from long-term outcomes
+* 🌊 Handles uncertainty in patient arrivals
+* ⚖️ Optimizes trade-offs (severity, wait time, resources)
+
+👉 Perfect for **real-time, high-stakes decision making**
+
+---
+
+## 💡 Solution Approach
+
+We model triage as a **sequential decision-making problem**:
+
+```
+State → Action → Reward → Next State
+```
+
+The agent continuously learns to improve decisions over time.
+
+---
+
+## 🧩 Environment Flow
+
+1. Observe hospital state
+2. Select action
+3. Receive reward
+4. Transition to next state
+
+---
+
+## 🧠 OpenEnv API
+
+```python
+reset()        # Initialize environment  
+step(action)   # Execute action  
+state()        # Get full internal state  
+```
+
+---
+
+## 📊 Observation Space
+
+```json
 {
-  patient_list: [
-    {severity_score, waiting_time, deterioration_rate, age, condition},
-    ...
+  "patient_list": [
+    {
+      "severity_score": float,
+      "waiting_time": int,
+      "deterioration_rate": float,
+      "age": int,
+      "condition": "string"
+    }
   ],
-  available_doctors,
-  available_ICU_beds,
-  available_equipment,
-  current_time,
-  emergency_flag,
-  incoming_patient_rate
+  "available_doctors": int,
+  "available_ICU_beds": int,
+  "available_equipment": int,
+  "current_time": int,
+  "emergency_flag": bool,
+  "incoming_patient_rate": float
 }
-🤖 Action Space
-treat(patient_id)
-wait
-🏆 Reward Function
+```
 
-Positive Rewards
+---
 
-+10 → Treat critical patient promptly
-+5 → Treat moderate patient
-Efficiency bonus
+## 🤖 Action Space
 
-Negative Rewards
+* `treat(patient_id)` → Treat a patient
+* `assign_resource(patient_id, resource)` → Allocate resources
+* `wait` → Delay decision
 
--10 → Delay critical patient
--6 → Patient death
--3 → Incorrect prioritization
-🔥 Objective
-reward =
-    survival_score
-    - waiting_penalty
-    - misprioritization_penalty
-    + efficiency_bonus
-🔁 Episode Definition
+---
 
-Each episode simulates a complete hospital shift:
+## 🏆 Reward Function
 
-Patient arrivals → Agent decisions → State updates → Episode end
-🧪 Task Configurations
-Task	Characteristics
-🟢 Easy	Stable flow, clear severity
-🟡 Medium	Noisy data, hidden deterioration
-🔴 Hard	Emergency spikes, resource shortages, high uncertainty
-🧠 Agent Strategy
+### ✅ Positive Rewards
 
-A multi-factor heuristic policy is implemented as a baseline:
+* +10 → Treat critical patient quickly
+* +5 → Treat moderate patient
 
-Key Features
-Priority scoring using severity, waiting time, and deterioration
-Future risk estimation
-Critical patient override
-Task-aware adjustments
-Emergency-aware prioritization
+### ❌ Negative Rewards
 
+* −10 → Delay critical patient
+* −6 → Patient death
+* −3 → Wrong prioritization
 
-📊 Results
-Task	Score
-Easy	~0.16–0.20
-Medium	~0.36
-Hard	~0.20–0.30
+---
 
-🔍 Key Insights
-Heuristic policies perform well in structured environments
-Performance degrades under uncertainty and stochastic dynamics
+## 📈 Episode Scoring
 
-👉 This motivates the use of RL-based learning agents (e.g., PPO, DQN)
+```
+Score =
+0.4 × Survival Rate +
+0.2 × Triage Accuracy +
+0.2 × (1 / (1 + Avg Wait Time)) +
+0.1 × Resource Utilization +
+0.1 × Fairness Score
+```
 
-⚙️ System Architecture
+✔️ Normalized to [0, 1]
+✔️ Stable and bounded contributions
+
+---
+
+## 🎯 Objective
+
+Maximize:
+
+* 🧬 Survival rate
+* 🎯 Decision accuracy
+* ⚡ Efficiency
+* ⚖️ Fairness
+
+---
+
+## 🔁 Episode Definition
+
+Each episode simulates a **hospital shift**:
+
+* Patient arrivals
+* Agent decisions
+* Resource allocation
+* Outcome evaluation
+
+---
+
+## 🧪 Task Configurations
+
+| Task      | Description                          |
+| --------- | ------------------------------------ |
+| 🟢 Easy   | Stable environment                   |
+| 🟡 Medium | Noisy observations                   |
+| 🔴 Hard   | Emergency spikes + resource scarcity |
+
+---
+
+## 🧠 Baseline Agent (Heuristic Policy)
+
+Priority score:
+
+```
+Priority =
+2 × severity +
+0.7 × waiting_time +
+3 × deterioration +
+future_risk +
+emergency_bonus
+```
+
+### Key Features:
+
+* 🚨 Critical override
+* ⏳ Wait-time awareness
+* 📉 Deterioration prediction
+* ⚡ Emergency handling
+
+👉 Always treats highest-priority patient
+
+---
+
+## 📊 Baseline Results
+
+| Task   | Score       |
+| ------ | ----------- |
+| Easy   | 0.16 – 0.20 |
+| Medium | ~0.36       |
+| Hard   | 0.20 – 0.30 |
+
+### 📌 Insights
+
+* Medium performs best due to structured uncertainty
+* Hard exposes heuristic limitations
+* RL methods (PPO, DQN) needed
+
+---
+
+## ⚙️ System Architecture
+
+```
 OpenEnv Environment
         ↓
 FastAPI Server
         ↓
-HTTP Client (EnvClient)
+Client (HTTP/WebSocket)
         ↓
 Inference Agent
+```
 
-▶️ Getting Started
-1. Start Server
+---
+
+## 🔄 System Flow
+
+1. Client sends request
+2. Server updates environment
+3. Agent receives observation
+4. Agent selects action
+5. Environment transitions
+
+---
+
+## ▶️ Usage
+
+### Run Server
+
+```bash
 set PYTHONPATH=.
-python -m uvicorn server.app:app --host 0.0.0.0 --port 8000
-2. Run Agent
-python inference.py --task easy
-python inference.py --task medium
-python inference.py --task hard
-3. Test with Different Seeds
-python inference.py --task hard --seed 123
+python -m uvicorn server.app:app --host 0.0.0.0 --port 7860
+```
 
-⚠️ Limitations
-Heuristic-based (no learning yet)
-Performance varies across stochastic scenarios
-Hard task still exhibits instability
+### Run Agent
 
-🚀 Future Work
-Train RL agents (PPO / DQN)
-Improve robustness under uncertainty
-Incorporate fairness constraints
-Integrate real-world clinical datasets
+```bash
+python inference.py --task easy --openenv-url http://127.0.0.1:7860
+python inference.py --task medium --openenv-url http://127.0.0.1:7860
+python inference.py --task hard --openenv-url http://127.0.0.1:7860
+```
 
-🧠 Key Insight
-Simple heuristics are effective in controlled settings,
-but adaptive learning is essential for real-world complexity.
+### Docker
 
-🏆 Project Highlights
-Real-world healthcare application
-RL-based formulation of triage
-Multi-objective optimization
-Scalable OpenEnv implementation
-Strong baseline for future RL training
+```bash
+docker build -t triage-env .
+docker run -p 7860:7860 triage-env
+```
 
-👨‍💻 Author
-Lurdu Raju Pudota
-Jagadeesh Puli
-Uvrdhveswara Chowdary Tatineni
+### Test API
+
+```bash
+curl -X POST http://localhost:7860/reset
+```
+
+---
+
+### Test /reset Endpoint
+```bash
+curl -X POST https://lurdu-clinical-triage-env.hf.space/reset
+```
+## ⚠️ Limitations
+
+* Heuristic baseline (no learning)
+* Performance variability
+* Hard task remains challenging
+
+---
+
+## 🚀 Future Work
+
+* Train RL agents (PPO, DQN)
+* Improve robustness
+* Add fairness-aware policies
+* Integrate real clinical datasets
+
+---
+
+## 🧠 Key Insight
+
+> Heuristics work in structured settings,
+> but adaptive RL is essential for real-world complexity.
+
+---
+
+## 🏆 Why This Project Stands Out
+
+* 🏥 Real-world healthcare application
+* 🤖 RL-based intelligent system
+* 🎯 Multi-objective optimization
+* ⚙️ OpenEnv compliant
+* 📈 Scalable design
+
+---
+
+## 👨‍💻 Authors
+
+* Lurdu Raju Pudota
+* Jagadeesh Puli
+* Uvrdhveswara Chowdary Tatineni
+
+---
