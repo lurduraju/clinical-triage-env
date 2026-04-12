@@ -1,0 +1,59 @@
+spec_version: 1
+name: clinical_triage_env
+version: "1.0.0"
+description: >
+  RL-based real-time clinical triage system.  An agent prioritises
+  patients in a simulated emergency department under uncertainty,
+  patient deterioration, and resource scarcity.
+tags:
+  - healthcare
+  - reinforcement-learning
+  - triage
+  - resource-allocation
+  - openenv
+type: space
+runtime: fastapi
+app: server.app:app
+port: 8000
+
+tasks:
+  - id: easy
+    name: Stable Triage
+    description: >
+      Low patient arrival rate, no observation noise, ample resources.
+      The agent must learn basic severity-first prioritisation.
+    difficulty: easy
+    max_steps: 80
+    grader:
+      type: composite
+      description: >
+        Score = 0.4*survival + 0.2*triage_accuracy
+        + 0.2*(1/(1+avg_wait)) + 0.1*utilisation + 0.1*fairness.
+        All components are clamped to [0,1].
+
+  - id: medium
+    name: Noisy Triage with Surges
+    description: >
+      Gaussian noise on observed severity, moderate emergency surges,
+      and higher patient inflow.  The agent must handle uncertainty.
+    difficulty: medium
+    max_steps: 100
+    grader:
+      type: composite
+      description: >
+        Same weighted composite as Easy but under noisier observations
+        and occasional resource pressure.
+
+  - id: hard
+    name: Crisis Triage
+    description: >
+      Severe resource shortage, frequent emergency surges, high
+      observation noise, and a mid-episode policy switch (ICU-first)
+      that forces the agent to adapt dynamically.
+    difficulty: hard
+    max_steps: 120
+    grader:
+      type: composite
+      description: >
+        Same weighted composite under extreme conditions: low
+        death-thresholds, scarce capacity, and policy changes.

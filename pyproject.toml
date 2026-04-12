@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clinical-triage-env"
+version = "1.0.0"
+description = "OpenEnv clinical triage environment with graded easy/medium/hard tasks"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "openenv-core>=0.2.0",
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.32.0",
+  "pydantic>=2.0",
+  "openai>=1.0.0",
+]
+
+[project.scripts]
+server = "server.app:main"
