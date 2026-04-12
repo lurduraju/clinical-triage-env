@@ -277,69 +277,70 @@ def run_episode(
     total_reward = 0.0
     steps_taken = 0
 
-    # ✅ FIX: No .sync()
-    env = ClinicalTriageSequencerClient(base_url=openenv_base_url)
+    client = ClinicalTriageSequencerClient(base_url=openenv_base_url)
 
     try:
-        # -------- RESET -------- #
-        reset_result = env.reset(seed=reset_seed, task=task_name)
-        obs = reset_result.observation
-        done = bool(reset_result.done)
+        # ✅ FIX: use sync wrapper
+        with client.sync() as env:
 
-        if reset_result.reward is not None:
-            total_reward += float(reset_result.reward)
+            # -------- RESET -------- #
+            reset_result = env.reset(seed=reset_seed, task=task_name)
+            obs = reset_result.observation
+            done = bool(reset_result.done)
 
-        # -------- MAIN LOOP -------- #
-        while not done and steps_taken < max_steps:
+            if reset_result.reward is not None:
+                total_reward += float(reset_result.reward)
 
-            action = None
+            # -------- MAIN LOOP -------- #
+            while not done and steps_taken < max_steps:
 
-            if llm_enabled and llm_client is not None:
-                try:
-                    action = _llm_action(llm_client, model_name, obs)
-                except Exception:
-                    action = None
+                action = None
 
-            if action is None:
-                action = _baseline_action(obs)
+                if llm_enabled and llm_client is not None:
+                    try:
+                        action = _llm_action(llm_client, model_name, obs)
+                    except Exception:
+                        action = None
 
-            step_result = env.step(action)
-            steps_taken += 1
+                if action is None:
+                    action = _baseline_action(obs)
 
-            r_val = float(step_result.reward or 0.0)
-            total_reward += r_val
-            rewards_hist.append(r_val)
+                step_result = env.step(action)
+                steps_taken += 1
 
-            done = bool(step_result.done)
-            obs = step_result.observation
+                r_val = float(step_result.reward or 0.0)
+                total_reward += r_val
+                rewards_hist.append(r_val)
 
-            print(
-                f"[STEP] step={steps_taken} action={_action_str(action)} "
-                f"reward={r_val:.2f} done={str(done).lower()} error=null",
-                flush=True,
-            )
+                done = bool(step_result.done)
+                obs = step_result.observation
 
-        # -------- SCORE -------- #
-        try:
-            state = env.state()
-            grade = getattr(state, "episode_grade", None)
+                print(
+                    f"[STEP] step={steps_taken} action={_action_str(action)} "
+                    f"reward={r_val:.2f} done={str(done).lower()} error=null",
+                    flush=True,
+                )
 
-            if grade is not None:
-                score = max(0.0, min(1.0, float(grade)))
-            else:
+            # -------- SCORE -------- #
+            try:
+                state = env.state()
+                grade = getattr(state, "episode_grade", None)
+
+                if grade is not None:
+                    score = max(0.0, min(1.0, float(grade)))
+                else:
+                    max_possible = max_steps * 10.0
+                    score = max(0.0, min(1.0, total_reward / max_possible))
+
+            except Exception:
                 max_possible = max_steps * 10.0
                 score = max(0.0, min(1.0, total_reward / max_possible))
-
-        except Exception:
-            max_possible = max_steps * 10.0
-            score = max(0.0, min(1.0, total_reward / max_possible))
 
         return True, steps_taken, score, rewards_hist
 
     except Exception as e:
         print(f"[ERROR] task={task_name} exception={e}", flush=True)
         return False, steps_taken, 0.0, rewards_hist
-
 
 # ---------------------------------------------------------------------------
 # Multi-task runner
